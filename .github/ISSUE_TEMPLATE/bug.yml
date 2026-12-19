@@ -1,0 +1,36 @@
+name: Fehler melden
+description: Etwas funktioniert nicht wie beschrieben
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Danke fürs Melden. Bitte keine Passwörter, Tokens oder persönlichen Daten einfügen.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Steht unter Einstellungen → Add-ons → ANTON Lernstand
+      placeholder: z. B. 2026.12.9
+    validations:
+      required: true
+  - type: input
+    id: ha
+    attributes:
+      label: Home-Assistant-Version
+      description: Einstellungen → Info
+      placeholder: z. B. 2026.12.3
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Was ist passiert?
+      description: Was hast du gemacht, was hast du erwartet und was kam stattdessen?
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Auszug aus dem Protokoll
+      description: Einstellungen → Add-ons → ANTON Lernstand → Protokoll. Namen vorher unkenntlich machen.
+      render: text

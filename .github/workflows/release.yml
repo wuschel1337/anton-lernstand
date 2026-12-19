@@ -1,0 +1,45 @@
+name: Release
+
+# Legt für jede neue Version automatisch Tag und Release an.
+# Den Text übernimmt es aus dem passenden Abschnitt im Changelog.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "anton_lernstand/config.yaml"
+      - "anton_lernstand/CHANGELOG.md"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version lesen
+        id: v
+        run: echo "version=$(grep '^version:' anton_lernstand/config.yaml | cut -d'"' -f2)" >> "$GITHUB_OUTPUT"
+
+      - name: Text aus dem Changelog
+        run: |
+          awk -v v="${{ steps.v.outputs.version }}" '
+            $0 ~ "^## " v "( |$)" {f=1; next}
+            /^## / && f {exit}
+            f {print}
+          ' "anton_lernstand/CHANGELOG.md" > notes.md
+          [ -s notes.md ] || echo "Version ${{ steps.v.outputs.version }}" > notes.md
+
+      - name: Release anlegen oder Text aktualisieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${{ steps.v.outputs.version }}"
+          if gh release view "$v" >/dev/null 2>&1; then
+            gh release edit "$v" --title "$v" --notes-file notes.md
+          else
+            gh release create "$v" --title "$v" --notes-file notes.md --target "$GITHUB_SHA"
+          fi

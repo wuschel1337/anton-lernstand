@@ -1,0 +1,9 @@
+{
+  "name": "anton-lernstand-addon",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@udondan/anton": "1.6.1",
+    "mqtt": "5.10.1"
+  }
+}

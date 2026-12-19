@@ -1,0 +1,19 @@
+configuration:
+  login_code:
+    name: Login-Code
+    description: 8-stelliger Code aus der ANTON-App (Kinder-Konto oder Eltern-Konto mit Familiengruppe).
+  group:
+    name: Gruppe (optional)
+    description: Nur nötig, wenn das Eltern-Konto in mehreren Gruppen ist.
+  scan_interval_minutes:
+    name: Abrufintervall (Minuten)
+    description: Wie oft anton.app abgefragt wird (15–1440).
+  timeline_days:
+    name: Zeitraum Aktivität (Tage)
+    description: Zeitraum für aktive Tage und Lücken.
+  diagnose:
+    name: Diagnose
+    description: Protokolliert beim Start die einzelnen API-Schritte (ohne Code, Token oder Namen).
+  device_id:
+    name: Geräte-ID (empfohlen)
+    description: Wert von deviceLogId aus dem Local Storage von anton.app im Browser (Form D-XXXX-…). Ohne eigene ID droht ein Captcha, siehe Dokumentation.

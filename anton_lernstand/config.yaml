@@ -1,0 +1,27 @@
+name: ANTON Lernstand
+version: "2026.12.7"
+slug: anton_lernstand
+description: Lernfortschritt aus der ANTON-App (inoffiziell, nur lesend) als MQTT-Sensoren
+url: https://github.com/wuschel1337/anton-lernstand
+arch:
+  - amd64
+  - aarch64
+init: false
+startup: application
+boot: auto
+services:
+  - mqtt:need
+options:
+  login_code: ""
+  device_id: ""
+  group: ""
+  scan_interval_minutes: 60
+  timeline_days: 90
+  diagnose: false
+schema:
+  login_code: password
+  device_id: str?
+  group: str?
+  scan_interval_minutes: int(15,1440)
+  timeline_days: int(7,365)
+  diagnose: bool?
