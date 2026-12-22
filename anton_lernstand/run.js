@@ -90,6 +90,10 @@ async function childEvents(opts) {
     }
   }
   const s = await login(opts.loginCode);
+  if (state.finishUser !== s.logId) { // other account: start counting again
+    state.finishUser = s.logId;
+    delete state.finishCount;
+  }
   state.session = { code: h, device: dev, logId: s.logId, authToken: s.authToken, displayName: s.displayName };
   saveState(state);
   log('Angemeldet, Token gespeichert.');
@@ -144,9 +148,31 @@ async function ownEvents(session) {
   return d.events;
 }
 
+// anton.app can change its (unofficial) API without an error: the request still works, but the
+// events are missing or look different and every value would silently become 0.
+// ANTON never deletes finished levels, so fewer than before means the format has changed.
+export function checkEvents(events, finish, before = 0) {
+  if (finish.length === 0 && before > 0) {
+    throw new Error(`Antwort ohne Lernergebnisse (${events.length} Ereignisse, zuletzt ${before} Ergebnisse) – ANTON-Schnittstelle geändert?`);
+  }
+  if (finish.length < before * 0.5) {
+    throw new Error(`Nur ${finish.length} statt ${before} Lernergebnisse – ANTON-Schnittstelle geändert?`);
+  }
+  const last = [...finish].sort((a, b) => (a.created < b.created ? -1 : 1)).slice(-20);
+  const broken = last.filter((e) => !e.puid || Number.isNaN(Date.parse(e.created)) || !Number.isFinite(Number(e.total ?? NaN)) || !Number.isFinite(Number(e.corrects ?? NaN)));
+  if (last.length && broken.length === last.length) {
+    throw new Error('Lernergebnisse ohne Aufgaben oder Treffer – ANTON-Schnittstelle geändert?');
+  }
+}
+
 async function fetchChildMode(opts, session, events) {
   const lib = await analysisLib();
   const finish = events.filter((e) => e.event === 'finishLevel' && typeof e.created === 'string');
+  checkEvents(events, finish, state.finishCount ?? 0);
+  if (finish.length !== state.finishCount) {
+    state.finishCount = finish.length;
+    saveState(state);
+  }
   const name = session.displayName || 'Kind';
   const since = isoDate(addDays(new Date(), -opts.timelineDays));
   const monday = weekMonday();
@@ -464,7 +490,7 @@ function publishChild(client, child) {
   }
 }
 
-function publishService(client, ok, message, stateValue) {
+function publishService(client, ok, message, stateValue, at) {
   const uid = `${BASE}_abruf`;
   if (!announced.has(uid)) {
     client.publish(
@@ -484,7 +510,7 @@ function publishService(client, ok, message, stateValue) {
     announced.add(uid);
   }
   client.publish(`${BASE}/abruf/state`, stateValue ?? (ok ? 'ok' : 'fehler'), { retain: true });
-  const attr = { zeitpunkt: new Date().toISOString(), meldung: message };
+  const attr = { zeitpunkt: at, meldung: message };
   if (state.pauseUntil) attr.pause_bis = state.pauseUntil;
   attr.geraete_id = DEVICE_LOG_ID === BUILTIN_DEVICE_ID ? 'eingebaut (geteilt)' : 'eigene';
   client.publish(`${BASE}/abruf/attr`, JSON.stringify(attr), { retain: true });
@@ -556,6 +582,11 @@ async function main() {
   publishButton(client);
 
   let lastData = null;
+  let lastReport = null; // result of the last real fetch
+  const report = (ok, message, stateValue) => {
+    lastReport = { ok, message, stateValue, at: new Date().toISOString() };
+    publishService(client, ok, message, stateValue, lastReport.at);
+  };
   // HA restart: re-announce discovery and states when HA comes back online.
   client.subscribe(`${DISCOVERY}/status`);
   client.on('message', (topic, payload) => {
@@ -565,7 +596,7 @@ async function main() {
       client.publish(AVAIL_TOPIC, 'online', { retain: true, qos: 1 });
       publishButton(client);
       for (const c of lastData) publishChild(client, { ...c, timelineDays: opts.timelineDays });
-      publishService(client, true, 'Discovery erneuert');
+      if (lastReport) publishService(client, lastReport.ok, lastReport.message, lastReport.stateValue, lastReport.at);
     }
   });
 
@@ -574,11 +605,11 @@ async function main() {
   const cycle = async (force = false) => {
     if (running) return;
     if (force !== true && configError) {
-      publishService(client, false, configError);
+      report(false, configError);
       return;
     }
     if (force !== true && state.pauseUntil && Date.now() < Date.parse(state.pauseUntil)) {
-      publishService(client, false, `Anmeldung pausiert bis ${state.pauseUntil}`, state.pauseReason ?? 'captcha');
+      report(false, `Anmeldung pausiert bis ${state.pauseUntil}`, state.pauseReason ?? 'captcha');
       return;
     }
     running = true;
@@ -595,7 +626,7 @@ async function main() {
         saveState(state);
       }
       for (const c of data) publishChild(client, { ...c, timelineDays: opts.timelineDays });
-      publishService(client, true, `${data.length} Kind(er) aktualisiert`);
+      report(true, `${data.length} Kind(er) aktualisiert`);
       log(`Aktualisiert: ${data.length} Kind(er).`);
     } catch (err) {
       anton = null; // force fresh login next time
@@ -611,14 +642,14 @@ async function main() {
         delete state.session;
         saveState(state);
         log(`${safe} – keine Anmeldeversuche bis ${state.pauseUntil}.`);
-        publishService(client, false, safe.slice(0, 250), err.blocked ? 'gesperrt' : 'captcha');
+        report(false, safe.slice(0, 250), err.blocked ? 'gesperrt' : 'captcha');
       } else {
         if (err && err.config) {
           delete state.session;
           configError = safe.slice(0, 250);
         }
         log('Fehler beim Abruf:', safe);
-        publishService(client, false, safe.slice(0, 250));
+        report(false, safe.slice(0, 250));
       }
     } finally {
       running = false;
@@ -648,7 +679,9 @@ async function main() {
   process.on('SIGINT', stop);
 }
 
-main().catch((err) => {
-  log('Startfehler:', err.message);
-  process.exit(1);
-});
+if (!process.env.ANTON_TEST) {
+  main().catch((err) => {
+    log('Startfehler:', err.message);
+    process.exit(1);
+  });
+}

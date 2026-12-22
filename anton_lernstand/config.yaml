@@ -1,5 +1,5 @@
 name: ANTON Lernstand
-version: "2026.12.7"
+version: "2026.12.8"
 slug: anton_lernstand
 description: Lernfortschritt aus der ANTON-App (inoffiziell, nur lesend) als MQTT-Sensoren
 url: https://github.com/wuschel1337/anton-lernstand

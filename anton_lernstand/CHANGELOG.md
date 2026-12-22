@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.8
+
+- Erkennt, wenn ANTON seine Schnittstelle ändert und Lernergebnisse fehlen oder anders aussehen. „ANTON Abruf“ meldet dann einen Fehler, statt stillschweigend alles auf 0 zu setzen.
+- Nach einem Neustart von Home Assistant zeigt „ANTON Abruf“ das Ergebnis des letzten echten Abrufs
+
 ## 2026.12.7
 
 Erste öffentliche Version.
