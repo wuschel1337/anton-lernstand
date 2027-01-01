@@ -1,5 +1,9 @@
 # Changelog
 
+## 2027.01.1
+
+- „ANTON Abruf“ hat das Attribut `pause_bis` jetzt immer, ohne Pause ist es leer. Prüfungen wie die von Spook melden es dadurch nicht mehr als fehlend.
+
 ## 2026.12.8
 
 - Erkennt, wenn ANTON seine Schnittstelle ändert und Lernergebnisse fehlen oder anders aussehen. „ANTON Abruf“ meldet dann einen Fehler, statt stillschweigend alles auf 0 zu setzen.

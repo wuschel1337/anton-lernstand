@@ -510,8 +510,8 @@ function publishService(client, ok, message, stateValue, at) {
     announced.add(uid);
   }
   client.publish(`${BASE}/abruf/state`, stateValue ?? (ok ? 'ok' : 'fehler'), { retain: true });
-  const attr = { zeitpunkt: at, meldung: message };
-  if (state.pauseUntil) attr.pause_bis = state.pauseUntil;
+  // pause_bis is always present (null = no pause), so templates and checks find the attribute
+  const attr = { zeitpunkt: at, meldung: message, pause_bis: state.pauseUntil ?? null };
   attr.geraete_id = DEVICE_LOG_ID === BUILTIN_DEVICE_ID ? 'eingebaut (geteilt)' : 'eigene';
   client.publish(`${BASE}/abruf/attr`, JSON.stringify(attr), { retain: true });
 }

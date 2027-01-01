@@ -42,7 +42,7 @@ Pro Kind entsteht ein Gerät „ANTON <Name>“.
 | Themen zum Wiederholen (Attribut `themen`) | Anzahl |
 | Verlauf 14 Tage (Attribut `tage`) | min |
 
-Dazu kommt `sensor.anton_abruf` mit dem Ergebnis des letzten Abrufs: `ok`, `fehler`, `captcha` oder `gesperrt`. Während einer Pause steht im Attribut `pause_bis`, wann es weitergeht.
+Dazu kommt `sensor.anton_abruf` mit dem Ergebnis des letzten Abrufs: `ok`, `fehler`, `captcha` oder `gesperrt`. Während einer Pause steht im Attribut `pause_bis`, wann es weitergeht; sonst ist es leer.
 
 ## Anmeldung und Captcha
 
